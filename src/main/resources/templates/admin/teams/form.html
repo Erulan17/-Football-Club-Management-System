@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head(${form.id == null} ? 'New team' : 'Edit team')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar(${form.id == null} ? 'New team' : 'Edit team')}"></header>
+    <main class="admin-content">
+        <a th:href="@{/admin/teams}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to teams</a>
+        <form class="panel mt-3" method="post" novalidate th:object="${form}"
+              th:action="${form.id == null} ? @{/admin/teams} : @{/admin/teams/{id}(id=${form.id})}">
+            <div class="panel-header"><h2>Team details</h2></div>
+            <div class="panel-body">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="name">Name *</label>
+                        <input id="name" th:field="*{name}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}">e</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="shortName">Short name *</label>
+                        <input id="shortName" th:field="*{shortName}" maxlength="5" class="form-control text-uppercase" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{shortName}">e</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="country">Country *</label>
+                        <input id="country" th:field="*{country}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{country}">e</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="foundedYear">Founded year</label>
+                        <input id="foundedYear" type="number" th:field="*{foundedYear}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{foundedYear}">e</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="budget">Transfer budget (M€) *</label>
+                        <input id="budget" type="number" step="0.01" min="0" th:field="*{budget}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{budget}">e</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="primaryColor">Club colour</label>
+                        <input id="primaryColor" type="color" th:field="*{primaryColor}" class="form-control form-control-color w-100" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{primaryColor}">e</div>
+                    </div>
+                    <div class="col-md-4"></div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="coachId">Head coach</label>
+                        <select id="coachId" th:field="*{coachId}" class="form-select">
+                            <option value="">No coach</option>
+                            <option th:each="c : ${coaches}" th:value="${c.id}"
+                                    th:text="${c.fullName} + (${c.team != null and c.team.id != form.id} ? ' (manages ' + ${c.team.name} + ')' : '')">Coach</option>
+                        </select>
+                        <div class="form-text">A coach can manage only one team.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="stadiumId">Home stadium</label>
+                        <select id="stadiumId" th:field="*{stadiumId}" class="form-select">
+                            <option value="">No stadium</option>
+                            <option th:each="s : ${stadiums}" th:value="${s.id}"
+                                    th:text="${s.name} + ' — ' + ${s.city} + (${s.team != null and s.team.id != form.id} ? ' (home of ' + ${s.team.name} + ')' : '')">Stadium</option>
+                        </select>
+                        <div class="form-text">Need a new one? <a th:href="@{/admin/stadiums/new}">Add a stadium</a>.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-body border-top border-secondary-subtle d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-light" th:href="@{/admin/teams}">Cancel</a>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save team</button>
+            </div>
+        </form>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

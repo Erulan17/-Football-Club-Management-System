@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<!-- ================= HERO ================= -->
+<section class="hero py-5">
+    <div class="container py-lg-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="badge rounded-pill text-bg-success mb-3"><i class="bi bi-trophy me-1"></i>Season 2026 / 27</span>
+                <h1 class="mb-3">Every club, player and match in one place</h1>
+                <p class="lead mb-4">Explore squads, compare players by market value and performance,
+                    follow fixtures and results &mdash; or apply to join a club.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary btn-lg" th:href="@{/players}"><i class="bi bi-people me-1"></i>Browse players</a>
+                    <a class="btn btn-outline-light btn-lg" th:href="@{/register}"><i class="bi bi-person-plus me-1"></i>Join a club</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6"><div class="hero-stat"><div class="value" th:text="${stats.totalTeams}">6</div><div class="label">Teams</div></div></div>
+                    <div class="col-6"><div class="hero-stat"><div class="value" th:text="${stats.totalPlayers}">26</div><div class="label">Players</div></div></div>
+                    <div class="col-6"><div class="hero-stat"><div class="value" th:text="${stats.totalMatches}">13</div><div class="label">Matches</div></div></div>
+                    <div class="col-6"><div class="hero-stat"><div class="value"><span th:text="${#numbers.formatDecimal(stats.totalMarketValue, 1, 'COMMA', 0, 'POINT')}">2000</span><small class="fs-6"> M&euro;</small></div><div class="label">Total market value</div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<main class="container py-5">
+
+    <!-- ================= TEAMS ================= -->
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <h2 class="section-title h3 mb-0"><i class="bi bi-shield-fill me-2"></i>Featured teams</h2>
+        <a th:href="@{/teams}" class="small fw-semibold">All teams <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-md-4 col-lg-2" th:each="team : ${teams}">
+            <a class="fc-card p-3 text-center h-100" th:href="@{/teams/{id}(id=${team.id})}">
+                <span th:replace="~{fragments/layout :: teamLogo(${team}, '')}"></span>
+                <div class="fw-bold mt-2 text-truncate" th:text="${team.name}">Real Madrid</div>
+                <div class="small text-muted" th:text="${team.country}">Spain</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- ================= PLAYERS ================= -->
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <h2 class="section-title h3 mb-0"><i class="bi bi-star-fill me-2"></i>Most valuable players</h2>
+        <a th:href="@{/players(sort='valueDesc')}" class="small fw-semibold">All players <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-3 mb-5">
+        <div class="col-sm-6 col-lg-3" th:each="player : ${featuredPlayers}">
+            <a class="fc-card p-3 h-100" th:href="@{/players/{id}(id=${player.id})}">
+                <div class="d-flex align-items-center gap-3">
+                    <span th:replace="~{fragments/layout :: playerAvatar(${player}, '')}"></span>
+                    <div class="min-w-0">
+                        <div class="fw-bold text-truncate" th:text="${player.fullName}">Kylian Mbappé</div>
+                        <div class="small text-muted" th:text="${player.team != null ? player.team.name : 'Free agent'}">Real Madrid</div>
+                        <span th:replace="~{fragments/layout :: posBadge(${player.position})}"></span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mt-3 small">
+                    <span><span class="jersey" th:text="${player.jerseyNumber}">9</span></span>
+                    <span class="value-tag" th:text="${#numbers.formatDecimal(player.marketValue, 1, 1)} + ' M€'">180 M€</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- ================= MATCHES ================= -->
+        <div class="col-lg-7">
+            <h2 class="section-title h4 mb-3"><i class="bi bi-calendar-event me-2"></i>Upcoming matches</h2>
+            <div th:if="${#lists.isEmpty(upcomingMatches)}" class="fc-card empty-state"><i class="bi bi-calendar-x"></i>No upcoming matches.</div>
+            <a th:each="m : ${upcomingMatches}" class="fc-card match-card p-3 mb-2" th:href="@{/matches/{id}(id=${m.id})}">
+                <div class="d-flex justify-content-between match-meta mb-2">
+                    <span><i class="bi bi-trophy me-1"></i><span th:text="${m.competition}">CL</span></span>
+                    <span class="badge" th:classappend="${m.status.badgeClass}" th:text="${m.status.displayName}">Scheduled</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2 flex-fill">
+                        <span th:replace="~{fragments/layout :: teamLogo(${m.homeTeam}, 'sm')}"></span>
+                        <span class="team-name" th:text="${m.homeTeam.name}">Home</span>
+                    </div>
+                    <div class="score fs-6 text-muted" th:text="${#temporals.format(m.matchDate, 'dd MMM HH:mm')}">12 Jan</div>
+                    <div class="d-flex align-items-center gap-2 flex-fill justify-content-end">
+                        <span class="team-name" th:text="${m.awayTeam.name}">Away</span>
+                        <span th:replace="~{fragments/layout :: teamLogo(${m.awayTeam}, 'sm')}"></span>
+                    </div>
+                </div>
+            </a>
+
+            <h2 class="section-title h4 mb-3 mt-4"><i class="bi bi-flag me-2"></i>Latest results</h2>
+            <a th:each="m : ${recentResults}" class="fc-card match-card p-3 mb-2" th:href="@{/matches/{id}(id=${m.id})}">
+                <div class="d-flex justify-content-between match-meta mb-2">
+                    <span><i class="bi bi-trophy me-1"></i><span th:text="${m.competition}">CL</span></span>
+                    <span th:text="${#temporals.format(m.matchDate, 'dd MMM yyyy')}">date</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2 flex-fill">
+                        <span th:replace="~{fragments/layout :: teamLogo(${m.homeTeam}, 'sm')}"></span>
+                        <span class="team-name" th:text="${m.homeTeam.name}">Home</span>
+                    </div>
+                    <div class="score" th:text="${m.resultLabel}">2 - 1</div>
+                    <div class="d-flex align-items-center gap-2 flex-fill justify-content-end">
+                        <span class="team-name" th:text="${m.awayTeam.name}">Away</span>
+                        <span th:replace="~{fragments/layout :: teamLogo(${m.awayTeam}, 'sm')}"></span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- ================= STATISTICS ================= -->
+        <div class="col-lg-5">
+            <h2 class="section-title h4 mb-3"><i class="bi bi-bar-chart-fill me-2"></i>Table</h2>
+            <div class="fc-card p-2 mb-4">
+                <table class="table table-sm table-fc mb-0">
+                    <thead><tr><th>#</th><th>Team</th><th class="text-center">P</th><th class="text-center">GD</th><th class="text-center">Pts</th></tr></thead>
+                    <tbody>
+                    <tr th:each="row, it : ${standings}">
+                        <td th:text="${it.count}">1</td>
+                        <td><a th:href="@{/teams/{id}(id=${row.teamId})}" class="text-decoration-none fw-semibold" th:text="${row.teamName}">Team</a></td>
+                        <td class="text-center" th:text="${row.played}">3</td>
+                        <td class="text-center" th:text="${row.goalDifference}">2</td>
+                        <td class="text-center fw-bold" th:text="${row.points}">6</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="section-title h4 mb-3"><i class="bi bi-fire me-2"></i>Top scorers</h2>
+            <div class="fc-card p-2">
+                <table class="table table-sm table-fc mb-0">
+                    <tbody>
+                    <tr th:each="p, it : ${topScorers}">
+                        <td class="text-muted" th:text="${it.count}">1</td>
+                        <td><a th:href="@{/players/{id}(id=${p.id})}" class="fw-semibold text-decoration-none" th:text="${p.name}">Name</a>
+                            <div class="small text-muted" th:text="${p.teamName}">Team</div></td>
+                        <td class="text-end fw-bold"><span th:text="${#numbers.formatDecimal(p.value, 1, 0)}">30</span> <i class="bi bi-dribbble text-accent"></i></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="fc-card p-4 mt-4 bg-accent-soft border-0">
+                <h3 class="h5 fw-bold"><i class="bi bi-person-plus me-2"></i>Want to play?</h3>
+                <p class="mb-3 small">Send a registration request. Our administrators review every request and
+                    can add you to a club squad.</p>
+                <a class="btn btn-primary" th:href="@{/register}">Apply now</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

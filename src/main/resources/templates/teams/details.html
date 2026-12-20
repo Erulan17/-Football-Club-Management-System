@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${team.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<header class="page-header">
+    <div class="container">
+        <a th:href="@{/teams}" class="text-white-50 small text-decoration-none"><i class="bi bi-arrow-left"></i> All teams</a>
+        <div class="d-flex flex-wrap align-items-center gap-4 mt-3">
+            <span th:replace="~{fragments/layout :: teamLogo(${team}, 'lg')}"></span>
+            <div>
+                <h1 class="h2 mb-1" th:text="${team.name}">Real Madrid</h1>
+                <p><i class="bi bi-geo-alt"></i> <span th:text="${team.country}">Spain</span>
+                    <span th:if="${team.foundedYear}" th:text="' · founded ' + ${team.foundedYear}"></span></p>
+            </div>
+            <div class="ms-md-auto">
+                <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-light"
+                   th:href="@{/admin/teams/{id}(id=${team.id})}"><i class="bi bi-gear me-1"></i>Manage in admin</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container py-4">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3"><div class="fc-card stat-tile"><span class="icon"><i class="bi bi-person-badge"></i></span>
+            <div class="value fs-5 mt-2" th:text="${team.coach != null ? team.coach.fullName : '—'}">Coach</div>
+            <div class="label">Head coach<span th:if="${team.coach != null and team.coach.preferredFormation != null}" th:text="' · ' + ${team.coach.preferredFormation}"></span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="fc-card stat-tile"><span class="icon"><i class="bi bi-building"></i></span>
+            <div class="value fs-5 mt-2" th:text="${team.stadium != null ? team.stadium.name : '—'}">Stadium</div>
+            <div class="label" th:text="${team.stadium != null} ? ${team.stadium.city} + ' · ' + ${#numbers.formatInteger(team.stadium.capacity, 1, 'COMMA')} + ' seats' : 'Stadium'">Madrid</div></div></div>
+        <div class="col-6 col-lg-3"><div class="fc-card stat-tile"><span class="icon"><i class="bi bi-people"></i></span>
+            <div class="value mt-2" th:text="${team.squadSize}">4</div><div class="label">Players</div></div></div>
+        <div class="col-6 col-lg-3"><div class="fc-card stat-tile"><span class="icon"><i class="bi bi-cash-stack"></i></span>
+            <div class="value mt-2"><span th:text="${#numbers.formatDecimal(team.squadValue, 1, 'COMMA', 0, 'POINT')}">395</span><small class="fs-6"> M€</small></div>
+            <div class="label">Squad market value</div></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <h2 class="section-title h4 mb-3"><i class="bi bi-people-fill me-2"></i>Squad</h2>
+            <div class="fc-card p-2 table-responsive">
+                <p th:if="${#lists.isEmpty(team.players)}" class="empty-state mb-0">No players in this squad yet.</p>
+                <table class="table table-fc table-hover mb-0" th:unless="${#lists.isEmpty(team.players)}">
+                    <thead><tr><th>#</th><th>Player</th><th>Position</th><th class="text-center">Age</th><th class="text-end">Value</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${team.players}">
+                        <td><span class="jersey" th:text="${p.jerseyNumber}">9</span></td>
+                        <td><a class="fw-semibold text-decoration-none" th:href="@{/players/{id}(id=${p.id})}" th:text="${p.fullName}">Name</a></td>
+                        <td><span th:replace="~{fragments/layout :: posBadge(${p.position})}"></span></td>
+                        <td class="text-center" th:text="${p.age}">25</td>
+                        <td class="text-end value-tag" th:text="${#numbers.formatDecimal(p.marketValue, 1, 1)} + ' M€'">10 M€</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <h2 class="section-title h4 mb-3"><i class="bi bi-calendar-event me-2"></i>Matches</h2>
+            <p th:if="${#lists.isEmpty(matches)}" class="fc-card empty-state">No matches yet.</p>
+            <a th:each="m : ${matches}" class="fc-card match-card p-3 mb-2" th:href="@{/matches/{id}(id=${m.id})}">
+                <div class="d-flex justify-content-between match-meta mb-1">
+                    <span th:text="${#temporals.format(m.matchDate, 'dd MMM yyyy, HH:mm')}">date</span>
+                    <span class="badge" th:classappend="${m.status.badgeClass}" th:text="${m.status.displayName}">Finished</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="team-name" th:classappend="${m.homeTeam.id == team.id} ? 'text-accent'" th:text="${m.homeTeam.name}">Home</span>
+                    <strong th:text="${m.resultLabel}">2 - 1</strong>
+                    <span class="team-name" th:classappend="${m.awayTeam.id == team.id} ? 'text-accent'" th:text="${m.awayTeam.name}">Away</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

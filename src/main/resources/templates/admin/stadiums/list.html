@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Stadiums')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Stadiums')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${stadiums.size()}">7</span> stadiums</h2>
+                <a class="btn btn-primary btn-sm" th:href="@{/admin/stadiums/new}"><i class="bi bi-plus-lg me-1"></i>Add stadium</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Stadium</th><th>City</th><th>Capacity</th><th>Opened</th><th>Home team</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(stadiums)}"><td colspan="6" class="empty-state">No stadiums.</td></tr>
+                    <tr th:each="s : ${stadiums}">
+                        <td class="fw-semibold" th:text="${s.name}">Name</td>
+                        <td th:text="${s.city}">City</td>
+                        <td th:text="${#numbers.formatInteger(s.capacity, 1, 'COMMA')}">80,000</td>
+                        <td th:text="${s.openedYear ?: '—'}">1947</td>
+                        <td>
+                            <a th:if="${s.team != null}" th:href="@{/admin/teams/{id}(id=${s.team.id})}" th:text="${s.team.name}">Team</a>
+                            <span th:if="${s.team == null}" class="badge text-bg-secondary">Neutral venue</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/stadiums/{id}/edit(id=${s.id})}" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form th:action="@{/admin/stadiums/{id}/delete(id=${s.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Delete ' + ${s.name} + '?'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

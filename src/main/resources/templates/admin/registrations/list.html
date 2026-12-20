@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Registration requests')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Registration requests')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${requests.size()}">5</span> requests</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Filter by status">
+                    <a class="btn" th:classappend="${status == null} ? 'btn-primary' : 'btn-outline-light'" th:href="@{/admin/registrations}">All</a>
+                    <a th:each="s : ${statuses}" class="btn" th:classappend="${s == status} ? 'btn-primary' : 'btn-outline-light'"
+                       th:href="@{/admin/registrations(status=${s})}" th:text="${s.displayName}">Pending</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Received</th><th>Name</th><th>Age</th><th>Position</th><th>Contact</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(requests)}"><td colspan="7" class="empty-state">No requests.</td></tr>
+                    <tr th:each="r : ${requests}">
+                        <td class="small text-nowrap" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy HH:mm')}">date</td>
+                        <td class="fw-semibold" th:text="${r.fullName}">Name</td>
+                        <td th:text="${r.age}">20</td>
+                        <td><span th:replace="~{fragments/layout :: posBadge(${r.position})}"></span></td>
+                        <td class="small"><div th:text="${r.email}">email</div><div class="text-muted" th:text="${r.phone}">phone</div></td>
+                        <td><span class="badge" th:classappend="${r.status.badgeClass}" th:text="${r.status.displayName}">Pending</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm" th:classappend="${r.pending} ? 'btn-primary' : 'btn-outline-light'"
+                               th:href="@{/admin/registrations/{id}(id=${r.id})}" th:text="${r.pending} ? 'Review' : 'View'">Review</a>
+                            <form th:if="${r.pending}" th:action="@{/admin/registrations/{id}/reject(id=${r.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Reject the request of ' + ${r.fullName} + '?'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-x-lg"></i> Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

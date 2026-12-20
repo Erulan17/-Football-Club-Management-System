@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Matches')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1 class="h2"><i class="bi bi-calendar-event me-2"></i>Matches</h1>
+        <p>Upcoming fixtures and completed results.</p>
+    </div>
+</header>
+
+<main class="container py-4">
+    <ul class="nav nav-pills mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#upcoming" type="button" role="tab">
+                Upcoming <span class="badge text-bg-light ms-1" th:text="${upcoming.size()}">5</span></button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#completed" type="button" role="tab">
+                Completed <span class="badge text-bg-light ms-1" th:text="${completed.size()}">8</span></button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="upcoming" role="tabpanel">
+            <div th:if="${#lists.isEmpty(upcoming)}" class="fc-card empty-state"><i class="bi bi-calendar-x"></i>No upcoming matches.</div>
+            <div class="row g-3">
+                <div class="col-lg-6" th:each="m : ${upcoming}">
+                    <div th:replace="~{fragments/layout :: matchCard(${m})}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="completed" role="tabpanel">
+            <div th:if="${#lists.isEmpty(completed)}" class="fc-card empty-state"><i class="bi bi-flag"></i>No completed matches yet.</div>
+            <div class="row g-3">
+                <div class="col-lg-6" th:each="m : ${completed}">
+                    <div th:replace="~{fragments/layout :: matchCard(${m})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

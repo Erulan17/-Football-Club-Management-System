@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Matches')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Matches')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${matches.totalElements}">13</span> matches</h2>
+                <div class="d-flex gap-2">
+                    <form th:action="@{/admin/matches}" method="get">
+                        <select name="status" class="form-select form-select-sm" data-autosubmit aria-label="Filter by status">
+                            <option value="">All statuses</option>
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}" th:selected="${s == status}">S</option>
+                        </select>
+                    </form>
+                    <a class="btn btn-primary btn-sm text-nowrap" th:href="@{/admin/matches/new}"><i class="bi bi-plus-lg me-1"></i>New match</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Date</th><th>Match</th><th>Competition</th><th>Status</th><th>Score</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${matches.empty}"><td colspan="6" class="empty-state">No matches found.</td></tr>
+                    <tr th:each="m : ${matches.content}">
+                        <td class="text-nowrap small" th:text="${#temporals.format(m.matchDate, 'dd MMM yyyy HH:mm')}">date</td>
+                        <td class="text-nowrap">
+                            <span th:text="${m.homeTeam.name}">Home</span> <span class="text-muted">vs</span> <span th:text="${m.awayTeam.name}">Away</span>
+                        </td>
+                        <td class="small" th:text="${m.competition}">CL</td>
+                        <td>
+                            <!-- Change status quickly (keeps the current score) -->
+                            <form th:action="@{/admin/matches/{id}/status(id=${m.id})}" method="post" class="m-0">
+                                <select name="status" class="form-select form-select-sm" data-autosubmit aria-label="Status" style="min-width: 120px">
+                                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}" th:selected="${s == m.status}">S</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <!-- Update the score: saves it and marks the match as FINISHED -->
+                            <form th:action="@{/admin/matches/{id}/result(id=${m.id})}" method="post" class="d-flex gap-1 align-items-center m-0">
+                                <input type="number" name="homeGoals" min="0" max="50" class="form-control form-control-sm" style="width: 60px"
+                                       th:value="${m.score.homeGoals}" aria-label="Home goals" required>
+                                <span>:</span>
+                                <input type="number" name="awayGoals" min="0" max="50" class="form-control form-control-sm" style="width: 60px"
+                                       th:value="${m.score.awayGoals}" aria-label="Away goals" required>
+                                <input type="hidden" name="status" value="FINISHED">
+                                <button class="btn btn-sm btn-outline-light" type="submit" title="Save final score"><i class="bi bi-flag-fill"></i></button>
+                            </form>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/matches/{id}(id=${m.id})}" target="_blank" title="Public page"><i class="bi bi-eye"></i></a>
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/matches/{id}/edit(id=${m.id})}" title="Edit and line-up"><i class="bi bi-pencil"></i></a>
+                            <form th:action="@{/admin/matches/{id}/delete(id=${m.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Delete the match ' + ${m.homeTeam.name} + ' vs ' + ${m.awayTeam.name} + '?'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav th:if="${matches.totalPages > 1}" class="panel-body" aria-label="Pages">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${matches.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/matches(status=${status},page=${matches.number - 1})}">&laquo;</a></li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, matches.totalPages - 1)}" th:classappend="${i == matches.number} ? 'active'">
+                        <a class="page-link" th:href="@{/admin/matches(status=${status},page=${i})}" th:text="${i + 1}">1</a></li>
+                    <li class="page-item" th:classappend="${matches.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/matches(status=${status},page=${matches.number + 1})}">&raquo;</a></li>
+                </ul>
+            </nav>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

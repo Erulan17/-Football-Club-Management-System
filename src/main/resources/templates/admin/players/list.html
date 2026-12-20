@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Players')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Players')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${players.totalElements}">26</span> players</h2>
+                <a class="btn btn-primary btn-sm" th:href="@{/admin/players/new}"><i class="bi bi-plus-lg me-1"></i>New player</a>
+            </div>
+            <!-- Search + filters + sort -->
+            <form class="panel-body border-bottom border-secondary-subtle row g-2" th:action="@{/admin/players}" method="get">
+                <div class="col-md-4"><input name="q" class="form-control form-control-sm" th:value="${q}" placeholder="Search by name" aria-label="Search"></div>
+                <div class="col-6 col-md-2">
+                    <select name="position" class="form-select form-select-sm" data-autosubmit aria-label="Position">
+                        <option value="">All positions</option>
+                        <option th:each="p : ${positions}" th:value="${p}" th:text="${p.displayName}" th:selected="${p == position}">P</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <select name="teamId" class="form-select form-select-sm" data-autosubmit aria-label="Team">
+                        <option value="">All teams</option>
+                        <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}" th:selected="${t.id == teamId}">T</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <select name="sort" class="form-select form-select-sm" data-autosubmit aria-label="Sort">
+                        <option value="name" th:selected="${sort == 'name'}">Sort: name</option>
+                        <option value="valueDesc" th:selected="${sort == 'valueDesc'}">Value: high → low</option>
+                        <option value="valueAsc" th:selected="${sort == 'valueAsc'}">Value: low → high</option>
+                        <option value="ageAsc" th:selected="${sort == 'ageAsc'}">Age: youngest</option>
+                        <option value="jersey" th:selected="${sort == 'jersey'}">Jersey number</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2 d-flex gap-2">
+                    <button class="btn btn-sm btn-primary flex-fill" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-light" th:href="@{/admin/players}" title="Reset"><i class="bi bi-x-lg"></i></a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                    <tr><th>Player</th><th>Pos.</th><th>#</th><th>Age</th><th>Team</th><th>Market value (M€)</th><th>Score</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${players.empty}"><td colspan="8" class="empty-state">No players found.</td></tr>
+                    <tr th:each="p : ${players.content}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span th:replace="~{fragments/layout :: playerAvatar(${p}, 'sm')}"></span>
+                                <div>
+                                    <a class="fw-semibold text-decoration-none" th:href="@{/admin/players/{id}/edit(id=${p.id})}" th:text="${p.fullName}">Name</a>
+                                    <div class="small text-muted" th:text="${p.nationality}">Country</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span th:replace="~{fragments/layout :: posBadge(${p.position})}"></span></td>
+                        <td><span class="jersey" th:text="${p.jerseyNumber}">9</span></td>
+                        <td th:text="${p.age}">25</td>
+                        <td>
+                            <!-- Assign to a team (no fee) / release -->
+                            <form th:action="@{/admin/players/{id}/team(id=${p.id})}" method="post" class="m-0">
+                                <select name="teamId" class="form-select form-select-sm" data-autosubmit aria-label="Assign team" style="min-width: 150px">
+                                    <option value="" th:selected="${p.team == null}">Free agent</option>
+                                    <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"
+                                            th:selected="${p.team != null and p.team.id == t.id}">Team</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <!-- Quick market value update -->
+                            <form th:action="@{/admin/players/{id}/market-value(id=${p.id})}" method="post" class="d-flex gap-1 m-0">
+                                <input type="number" name="marketValue" step="0.01" min="0" class="form-control form-control-sm"
+                                       style="width: 100px" th:value="${p.marketValue}" aria-label="Market value" required>
+                                <button class="btn btn-sm btn-outline-light" type="submit" title="Save value"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                        </td>
+                        <td th:text="${#numbers.formatDecimal(p.calculatePerformanceScore(), 1, 0)}">120</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/players/{id}(id=${p.id})}" target="_blank" title="Public page"><i class="bi bi-eye"></i></a>
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/transfers(playerId=${p.id})}" title="Transfer"><i class="bi bi-arrow-left-right"></i></a>
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/players/{id}/edit(id=${p.id})}" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form th:action="@{/admin/players/{id}/delete(id=${p.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Delete ' + ${p.fullName} + '? His transfer history and line-up records are deleted too.'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav th:if="${players.totalPages > 1}" class="panel-body" aria-label="Pages">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${players.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/players(q=${q},position=${position},teamId=${teamId},sort=${sort},page=${players.number - 1})}">&laquo;</a></li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, players.totalPages - 1)}" th:classappend="${i == players.number} ? 'active'">
+                        <a class="page-link" th:href="@{/admin/players(q=${q},position=${position},teamId=${teamId},sort=${sort},page=${i})}" th:text="${i + 1}">1</a></li>
+                    <li class="page-item" th:classappend="${players.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/players(q=${q},position=${position},teamId=${teamId},sort=${sort},page=${players.number + 1})}">&raquo;</a></li>
+                </ul>
+            </nav>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

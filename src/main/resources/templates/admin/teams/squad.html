@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head(${team.name})}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar(${team.name} + ' — squad')}"></header>
+    <main class="admin-content">
+        <a th:href="@{/admin/teams}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to teams</a>
+        <div class="mt-3" th:insert="~{admin/layout :: flash}"></div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="kpi"><div class="label">Budget</div>
+                <div class="value"><span th:text="${#numbers.formatDecimal(team.budget, 1, 'COMMA', 1, 'POINT')}">250</span> <small class="fs-6">M€</small></div></div></div>
+            <div class="col-md-3"><div class="kpi"><div class="label">Squad value</div>
+                <div class="value"><span th:text="${#numbers.formatDecimal(team.squadValue, 1, 'COMMA', 1, 'POINT')}">395</span> <small class="fs-6">M€</small></div></div></div>
+            <div class="col-md-3"><div class="kpi"><div class="label">Stadium</div>
+                <div class="value fs-5" th:text="${team.stadium != null ? team.stadium.name : '—'}">Stadium</div></div></div>
+            <div class="col-md-3"><div class="kpi"><div class="label">Players</div><div class="value" th:text="${players.size()}">4</div></div></div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-xl-8">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="bi bi-people me-2"></i>Squad</h2>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/teams/{id}/edit(id=${team.id})}"><i class="bi bi-pencil"></i> Edit team</a>
+                            <a class="btn btn-sm btn-primary" th:href="@{/admin/players/new(teamId=${team.id})}"><i class="bi bi-plus-lg"></i> New player</a>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>#</th><th>Player</th><th>Position</th><th>Age</th><th>Value (M€)</th><th class="text-end">Actions</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(players)}"><td colspan="6" class="empty-state">No players in this squad.</td></tr>
+                            <tr th:each="p : ${players}">
+                                <td><span class="jersey" th:text="${p.jerseyNumber}">9</span></td>
+                                <td><a class="text-decoration-none fw-semibold" th:href="@{/admin/players/{id}/edit(id=${p.id})}" th:text="${p.fullName}">Name</a></td>
+                                <td><span th:replace="~{fragments/layout :: posBadge(${p.position})}"></span></td>
+                                <td th:text="${p.age}">25</td>
+                                <td class="value-tag" th:text="${#numbers.formatDecimal(p.marketValue, 1, 2)}">10</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-light" th:href="@{/admin/transfers(playerId=${p.id})}" title="Transfer"><i class="bi bi-arrow-left-right"></i></a>
+                                    <form th:action="@{/admin/players/{id}/team(id=${p.id})}" method="post" class="d-inline"
+                                          th:attr="data-confirm='Release ' + ${p.fullName} + ' from ' + ${team.name} + '?'">
+                                        <input type="hidden" name="returnTo" th:value="@{/admin/teams/{id}(id=${team.id})}">
+                                        <button class="btn btn-sm btn-outline-warning" type="submit" title="Release (free agent)"><i class="bi bi-box-arrow-right"></i> Release</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-4">
+                <div class="panel mb-4">
+                    <div class="panel-header"><h2><i class="bi bi-person-badge me-2"></i>Coach</h2></div>
+                    <form class="panel-body" th:action="@{/admin/teams/{id}/coach(id=${team.id})}" method="post">
+                        <label class="form-label" for="coachSelect">Assign coach</label>
+                        <select id="coachSelect" name="coachId" class="form-select mb-2">
+                            <option value="">No coach</option>
+                            <option th:each="c : ${coaches}" th:value="${c.id}" th:selected="${team.coach != null and team.coach.id == c.id}"
+                                    th:text="${c.fullName} + (${c.team != null and c.team.id != team.id} ? ' (' + ${c.team.name} + ')' : '')">Coach</option>
+                        </select>
+                        <button class="btn btn-sm btn-primary w-100" type="submit">Save coach</button>
+                    </form>
+                </div>
+                <div class="panel mb-4">
+                    <div class="panel-header"><h2><i class="bi bi-person-plus me-2"></i>Sign a free agent</h2></div>
+                    <div class="panel-body">
+                        <p th:if="${#lists.isEmpty(freeAgents)}" class="text-muted small mb-0">There are no free agents.</p>
+                        <form th:unless="${#lists.isEmpty(freeAgents)}" th:action="@{/admin/teams/{id}/players(id=${team.id})}" method="post">
+                            <label class="form-label" for="freeAgent">Player</label>
+                            <select id="freeAgent" name="playerId" class="form-select mb-2">
+                                <option th:each="fa : ${freeAgents}" th:value="${fa.id}"
+                                        th:text="${fa.fullName} + ' — ' + ${fa.position.displayName} + ' #' + ${fa.jerseyNumber}">Player</option>
+                            </select>
+                            <button class="btn btn-sm btn-primary w-100" type="submit">Add to squad (no fee)</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><h2><i class="bi bi-calendar-event me-2"></i>Matches</h2></div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(matches)}">No matches.</li>
+                        <li class="list-group-item d-flex justify-content-between small" th:each="m : ${matches}">
+                            <a class="text-decoration-none" th:href="@{/admin/matches/{id}/edit(id=${m.id})}">
+                                <span th:text="${m.homeTeam.shortName}">RMA</span> <strong th:text="${m.resultLabel}">2-1</strong>
+                                <span th:text="${m.awayTeam.shortName}">BAR</span></a>
+                            <span class="text-muted" th:text="${#temporals.format(m.matchDate, 'dd MMM yyyy')}">date</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

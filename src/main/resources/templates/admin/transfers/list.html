@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Transfers')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Transfers')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="row g-4">
+            <!-- New transfer -->
+            <div class="col-xl-5">
+                <form class="panel" th:action="@{/admin/transfers}" th:object="${form}" method="post" novalidate>
+                    <div class="panel-header"><h2><i class="bi bi-arrow-left-right me-2"></i>Execute a transfer</h2></div>
+                    <div class="panel-body">
+                        <!-- Business errors: insufficient budget, same team, jersey taken... -->
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="transferPlayer">1. Player *</label>
+                            <select id="transferPlayer" th:field="*{playerId}" class="form-select" th:errorclass="is-invalid">
+                                <option value="">Choose a player...</option>
+                                <option th:each="p : ${players}" th:value="${p.id}"
+                                        th:attr="data-team=${p.team != null ? p.team.id : ''}"
+                                        th:text="${p.fullName} + ' — ' + (${p.team != null} ? ${p.team.name} : 'free agent') + ' (' + ${#numbers.formatDecimal(p.marketValue, 1, 1)} + ' M€)'">Player</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{playerId}">e</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="fromTeamId">2. Current team</label>
+                            <select id="fromTeamId" th:field="*{fromTeamId}" class="form-select">
+                                <option value="">Free agent / not specified</option>
+                                <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                            </select>
+                            <div class="form-text">Filled in automatically; the server checks it matches the player's real team.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="toTeamId">3. Destination team *</label>
+                            <select id="toTeamId" th:field="*{toTeamId}" class="form-select" th:errorclass="is-invalid">
+                                <option value="">Choose a team...</option>
+                                <option th:each="t : ${teams}" th:value="${t.id}"
+                                        th:text="${t.name} + ' (budget ' + ${#numbers.formatDecimal(t.budget, 1, 1)} + ' M€)'">Team</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{toTeamId}">e</div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="form-label" for="fee">4. Fee (M€) *</label>
+                                <input id="fee" type="number" step="0.01" min="0" th:field="*{fee}" class="form-control" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{fee}">e</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="transferDate">Date</label>
+                                <input id="transferDate" type="date" th:field="*{transferDate}" class="form-control" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{transferDate}">e</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="notes">Notes</label>
+                                <input id="notes" th:field="*{notes}" class="form-control" maxlength="255" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{notes}">e</div>
+                            </div>
+                        </div>
+                        <div class="alert alert-secondary small mt-3 mb-0 bg-transparent border border-secondary-subtle text-light">
+                            <i class="bi bi-info-circle me-1"></i>On execution the fee is taken from the buyer's budget and added to the
+                            seller's budget, the player moves to the new team and the transfer is saved in the history &mdash;
+                            all in <strong>one database transaction</strong>.
+                        </div>
+                    </div>
+                    <div class="panel-body border-top border-secondary-subtle text-end">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Execute transfer</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- History -->
+            <div class="col-xl-7">
+                <div class="panel">
+                    <div class="panel-header"><h2><i class="bi bi-clock-history me-2"></i>Transfer history</h2>
+                        <span class="small text-muted" th:text="${transfers.size()} + ' transfers'">6</span></div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th class="text-end">Fee (M€)</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(transfers)}"><td colspan="5" class="empty-state">No transfers yet.</td></tr>
+                            <tr th:each="t : ${transfers}">
+                                <td class="small text-nowrap" th:text="${#temporals.format(t.transferDate, 'dd MMM yyyy')}">date</td>
+                                <td><a class="text-decoration-none" th:href="@{/players/{id}(id=${t.player.id})}" target="_blank" th:text="${t.player.fullName}">Player</a>
+                                    <div class="small text-muted" th:if="${t.notes}" th:text="${t.notes}">notes</div></td>
+                                <td th:text="${t.fromTeam != null ? t.fromTeam.name : '—'}">From</td>
+                                <td th:text="${t.toTeam.name}">To</td>
+                                <td class="text-end value-tag" th:text="${t.freeTransfer} ? 'Free' : ${#numbers.formatDecimal(t.fee, 1, 2)}">45.00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

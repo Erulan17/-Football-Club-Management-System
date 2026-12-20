@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Review request')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Registration request #' + ${registration.id})}"></header>
+    <main class="admin-content">
+        <a th:href="@{/admin/registrations}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to requests</a>
+        <div class="row g-4 mt-1">
+            <div class="col-lg-5">
+                <div class="panel h-100">
+                    <div class="panel-header">
+                        <h2 th:text="${registration.fullName}">Name</h2>
+                        <span class="badge" th:classappend="${registration.status.badgeClass}" th:text="${registration.status.displayName}">Pending</span>
+                    </div>
+                    <div class="panel-body">
+                        <dl class="row mb-0">
+                            <dt class="col-5 text-muted fw-normal">Age</dt><dd class="col-7" th:text="${registration.age}">20</dd>
+                            <dt class="col-5 text-muted fw-normal">Position</dt><dd class="col-7" th:text="${registration.position.displayName}">Forward</dd>
+                            <dt class="col-5 text-muted fw-normal">Email</dt><dd class="col-7" th:text="${registration.email}">email</dd>
+                            <dt class="col-5 text-muted fw-normal">Phone</dt><dd class="col-7" th:text="${registration.phone}">phone</dd>
+                            <dt class="col-5 text-muted fw-normal">Received</dt><dd class="col-7" th:text="${#temporals.format(registration.createdAt, 'dd MMM yyyy HH:mm')}">date</dd>
+                            <dt class="col-5 text-muted fw-normal" th:if="${registration.reviewedAt}">Reviewed</dt>
+                            <dd class="col-7" th:if="${registration.reviewedAt}" th:text="${#temporals.format(registration.reviewedAt, 'dd MMM yyyy HH:mm')}">date</dd>
+                            <dt class="col-5 text-muted fw-normal" th:if="${registration.adminNote}">Admin note</dt>
+                            <dd class="col-7" th:if="${registration.adminNote}" th:text="${registration.adminNote}">note</dd>
+                            <dt class="col-5 text-muted fw-normal" th:if="${registration.createdPlayer != null}">Created player</dt>
+                            <dd class="col-7" th:if="${registration.createdPlayer != null}">
+                                <a th:href="@{/admin/players/{id}/edit(id=${registration.createdPlayer.id})}" th:text="${registration.createdPlayer.fullName}">player</a></dd>
+                        </dl>
+                        <h3 class="h6 text-white mt-3">Message</h3>
+                        <p class="text-muted mb-0" th:text="${registration.message ?: 'No message.'}">message</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7" th:if="${registration.pending}">
+                <!-- Approve: creates a player of the requested position -->
+                <form class="panel mb-4" th:action="@{/admin/registrations/{id}/approve(id=${registration.id})}" th:object="${approval}" method="post" novalidate>
+                    <div class="panel-header"><h2><i class="bi bi-check-circle me-2"></i>Approve &amp; create player</h2></div>
+                    <div class="panel-body">
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="teamId">Team</label>
+                                <select id="teamId" th:field="*{teamId}" class="form-select">
+                                    <option value="">Free agent (no team yet)</option>
+                                    <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="jerseyNumber">Jersey # *</label>
+                                <input id="jerseyNumber" type="number" min="1" max="99" th:field="*{jerseyNumber}" class="form-control" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{jerseyNumber}">e</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="marketValue">Value (M€) *</label>
+                                <input id="marketValue" type="number" step="0.01" min="0" th:field="*{marketValue}" class="form-control" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{marketValue}">e</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="nationality">Nationality *</label>
+                                <input id="nationality" th:field="*{nationality}" class="form-control" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{nationality}">e</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="note">Note</label>
+                                <input id="note" th:field="*{note}" class="form-control" placeholder="Optional">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-body border-top border-secondary-subtle text-end">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                    </div>
+                </form>
+
+                <form class="panel" th:action="@{/admin/registrations/{id}/reject(id=${registration.id})}" method="post"
+                      data-confirm="Reject this request?">
+                    <div class="panel-header"><h2><i class="bi bi-x-circle me-2"></i>Reject</h2></div>
+                    <div class="panel-body d-flex gap-2">
+                        <input name="note" class="form-control" maxlength="255" placeholder="Reason (optional)" aria-label="Reason">
+                        <button class="btn btn-outline-danger text-nowrap" type="submit">Reject request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

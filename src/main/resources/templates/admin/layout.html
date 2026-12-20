@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Reusable fragments of the admin panel (dark navy theme) -->
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | Admin | Football Club Manager'">Admin</title>
+    <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body class="admin">
+
+<aside th:fragment="sidebar" class="admin-sidebar">
+    <a class="brand d-flex align-items-center mb-3" th:href="@{/admin}">
+        <span class="brand-ball"><i class="bi bi-dribbble"></i></span>FC Admin
+    </a>
+    <div class="nav-section">Overview</div>
+    <nav class="nav flex-column">
+        <a class="nav-link" th:classappend="${currentPath == '/admin' or currentPath == '/admin/'} ? 'active'" th:href="@{/admin}">
+            <i class="bi bi-speedometer2"></i>Dashboard</a>
+    </nav>
+    <div class="nav-section">Management</div>
+    <nav class="nav flex-column">
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/players')} ? 'active'" th:href="@{/admin/players}">
+            <i class="bi bi-person-lines-fill"></i>Players</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/teams')} ? 'active'" th:href="@{/admin/teams}">
+            <i class="bi bi-shield-fill"></i>Teams</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/coaches')} ? 'active'" th:href="@{/admin/coaches}">
+            <i class="bi bi-person-badge"></i>Coaches</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/stadiums')} ? 'active'" th:href="@{/admin/stadiums}">
+            <i class="bi bi-building"></i>Stadiums</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/matches')} ? 'active'" th:href="@{/admin/matches}">
+            <i class="bi bi-calendar-event"></i>Matches</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/transfers')} ? 'active'" th:href="@{/admin/transfers}">
+            <i class="bi bi-arrow-left-right"></i>Transfers</a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/admin/registrations')} ? 'active'" th:href="@{/admin/registrations}">
+            <i class="bi bi-inbox"></i>Registrations
+            <span th:if="${pendingRegistrations > 0}" class="badge rounded-pill text-bg-warning ms-auto" th:text="${pendingRegistrations}">3</span></a>
+    </nav>
+    <div class="nav-section">Tools</div>
+    <nav class="nav flex-column">
+        <a class="nav-link" th:href="@{/}" target="_blank"><i class="bi bi-box-arrow-up-right"></i>Customer site</a>
+        <a class="nav-link" th:href="@{/h2-console}" target="_blank"><i class="bi bi-database"></i>H2 console</a>
+        <a class="nav-link" th:href="@{/api/players}" target="_blank"><i class="bi bi-braces"></i>REST API</a>
+    </nav>
+</aside>
+
+<header th:fragment="topbar(title)" class="admin-topbar d-flex align-items-center gap-3">
+    <button class="btn btn-outline-light btn-sm sidebar-toggle" type="button" aria-label="Menu"><i class="bi bi-list"></i></button>
+    <h1 th:text="${title}">Dashboard</h1>
+    <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="small text-muted d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i>
+            <span sec:authentication="name">admin</span></span>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+        </form>
+    </div>
+</header>
+
+<!-- Flash messages + global (business) errors of a form -->
+<div th:fragment="flash">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i><span th:text="${success}">Saved</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+</body>
+</html>

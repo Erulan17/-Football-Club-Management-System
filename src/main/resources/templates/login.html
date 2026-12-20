@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin login')}"></head>
+<body>
+<div class="login-wrap d-flex align-items-center justify-content-center p-3">
+    <div class="card login-card shadow-lg border-0">
+        <div class="card-body p-4 p-md-5">
+            <a th:href="@{/}" class="d-flex align-items-center text-decoration-none text-dark fw-bold mb-4">
+                <span class="brand-ball"><i class="bi bi-dribbble"></i></span>Football Club Manager
+            </a>
+            <h1 class="h4 fw-bold mb-1">Admin login</h1>
+            <p class="text-muted small mb-4">Sign in to manage teams, players, matches and transfers.</p>
+
+            <div th:if="${param.error}" class="alert alert-danger small"><i class="bi bi-x-circle me-1"></i>Wrong username or password.</div>
+            <div th:if="${param.logout}" class="alert alert-success small"><i class="bi bi-check-circle me-1"></i>You have been logged out.</div>
+
+            <!-- Spring Security processes POST /login; th:action adds the CSRF token automatically -->
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <input id="username" name="username" class="form-control" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in</button>
+            </form>
+            <p class="small text-muted mt-4 mb-0">Development account: see README.md (section "Admin credentials").</p>
+            <a th:href="@{/}" class="small d-inline-block mt-2"><i class="bi bi-arrow-left"></i> Back to the website</a>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

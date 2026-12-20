@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${player.fullName})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<header class="page-header">
+    <div class="container">
+        <a th:href="@{/players}" class="text-white-50 small text-decoration-none"><i class="bi bi-arrow-left"></i> All players</a>
+        <div class="d-flex flex-wrap align-items-center gap-4 mt-3">
+            <span th:replace="~{fragments/layout :: playerAvatar(${player}, 'lg')}"></span>
+            <div>
+                <span th:replace="~{fragments/layout :: posBadge(${player.position})}"></span>
+                <h1 class="h2 mt-2 mb-1" th:text="${player.fullName}">Erling Haaland</h1>
+                <p>
+                    <span class="jersey me-2" th:text="${player.jerseyNumber}">9</span>
+                    <a th:if="${player.team != null}" class="text-white" th:href="@{/teams/{id}(id=${player.team.id})}"
+                       th:text="${player.team.name}">Manchester City</a>
+                    <span th:if="${player.team == null}">Free agent</span>
+                </p>
+            </div>
+            <div class="ms-md-auto text-md-end">
+                <div class="text-white-50 small text-uppercase">Market value</div>
+                <div class="display-6 fw-bold"><span th:text="${#numbers.formatDecimal(player.marketValue, 1, 2)}">180</span> M&euro;</div>
+                <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-light mt-2"
+                   th:href="@{/admin/players/{id}/edit(id=${player.id})}"><i class="bi bi-pencil me-1"></i>Edit in admin</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="fc-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">Profile</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-6 text-muted fw-normal">Age</dt><dd class="col-6 fw-semibold" th:text="${player.age}">25</dd>
+                    <dt class="col-6 text-muted fw-normal">Nationality</dt><dd class="col-6 fw-semibold" th:text="${player.nationality}">Norway</dd>
+                    <dt class="col-6 text-muted fw-normal">Position</dt><dd class="col-6 fw-semibold" th:text="${player.position.displayName}">Forward</dd>
+                    <dt class="col-6 text-muted fw-normal">Jersey</dt><dd class="col-6 fw-semibold" th:text="'#' + ${player.jerseyNumber}">#9</dd>
+                    <dt class="col-6 text-muted fw-normal">Current club</dt>
+                    <dd class="col-6 fw-semibold" th:text="${player.team != null ? player.team.name : 'Free agent'}">Club</dd>
+                    <dt class="col-6 text-muted fw-normal">Est. salary / year</dt>
+                    <dd class="col-6 fw-semibold mb-0" th:text="${#numbers.formatDecimal(player.calculateAnnualSalary(), 1, 2)} + ' M€'">18 M€</dd>
+                </dl>
+            </div>
+            <div class="fc-card p-4">
+                <h2 class="h5 fw-bold mb-3">Biography</h2>
+                <p class="mb-0 text-muted" th:text="${player.biography ?: 'No biography yet.'}">Bio</p>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <!-- Position-specific statistics: getKeyStatistics() is polymorphic -->
+            <div class="fc-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><span th:text="${player.position.displayName}">Forward</span> statistics</h2>
+                    <span class="badge bg-accent-soft text-accent fs-6">
+                        Performance score <span th:text="${#numbers.formatDecimal(player.calculatePerformanceScore(), 1, 0)}">157</span>
+                    </span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6 col-md-4" th:each="stat : ${player.keyStatistics}">
+                        <div class="stat-box">
+                            <div class="value" th:text="${stat.value}">31</div>
+                            <div class="label" th:text="${stat.key}">Goals</div>
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    Played <strong th:text="${appearances.size()}">2</strong> recorded match(es) &middot;
+                    score per match: <strong th:text="${#numbers.formatDecimal(scorePerMatch, 1, 1)}">0</strong>
+                </p>
+            </div>
+
+            <div class="fc-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-arrow-left-right text-accent me-2"></i>Transfer history</h2>
+                <p th:if="${#lists.isEmpty(transfers)}" class="text-muted mb-0">No transfers recorded.</p>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(transfers)}">
+                    <table class="table table-fc mb-0">
+                        <thead><tr><th>Date</th><th>From</th><th>To</th><th class="text-end">Fee</th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${transfers}">
+                            <td th:text="${#temporals.format(t.transferDate, 'dd MMM yyyy')}">date</td>
+                            <td th:text="${t.fromTeam != null ? t.fromTeam.name : 'Free agent / outside'}">From</td>
+                            <td th:text="${t.toTeam.name}">To</td>
+                            <td class="text-end value-tag" th:text="${t.freeTransfer} ? 'Free' : ${#numbers.formatDecimal(t.fee, 1, 1)} + ' M€'">45 M€</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="fc-card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-calendar-check text-accent me-2"></i>Recorded appearances</h2>
+                <p th:if="${#lists.isEmpty(appearances)}" class="text-muted mb-0">No line-up records yet.</p>
+                <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(appearances)}">
+                    <li th:each="a : ${appearances}" class="d-flex justify-content-between border-bottom py-2">
+                        <a th:href="@{/matches/{id}(id=${a.match.id})}" class="text-decoration-none">
+                            <span th:text="${a.match.homeTeam.name}">Home</span>
+                            <strong th:text="${a.match.resultLabel}">2-1</strong>
+                            <span th:text="${a.match.awayTeam.name}">Away</span>
+                        </a>
+                        <span class="small text-muted"><span th:text="${a.minutesPlayed}">90</span>' &middot;
+                            <span th:text="${a.starter} ? 'Starter' : 'Substitute'">Starter</span></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

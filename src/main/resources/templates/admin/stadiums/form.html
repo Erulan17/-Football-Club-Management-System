@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head(${form.id == null} ? 'Add stadium' : 'Edit stadium')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar(${form.id == null} ? 'Add stadium' : 'Edit stadium')}"></header>
+    <main class="admin-content">
+        <a th:href="@{/admin/stadiums}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to stadiums</a>
+        <form class="panel mt-3" method="post" novalidate th:object="${form}"
+              th:action="${form.id == null} ? @{/admin/stadiums} : @{/admin/stadiums/{id}(id=${form.id})}">
+            <div class="panel-header"><h2>Stadium details</h2></div>
+            <div class="panel-body">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="name">Name *</label>
+                        <input id="name" th:field="*{name}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}">e</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="city">City *</label>
+                        <input id="city" th:field="*{city}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{city}">e</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="capacity">Capacity *</label>
+                        <input id="capacity" type="number" min="1" th:field="*{capacity}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{capacity}">e</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="openedYear">Opened year</label>
+                        <input id="openedYear" type="number" th:field="*{openedYear}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{openedYear}">e</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-body border-top border-secondary-subtle d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-light" th:href="@{/admin/stadiums}">Cancel</a>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save stadium</button>
+            </div>
+        </form>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

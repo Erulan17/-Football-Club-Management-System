@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="fc-card p-5 text-center">
+                <div class="display-1 fw-bold text-accent" th:text="${status}">404</div>
+                <h1 class="h3 fw-bold" th:text="${title ?: error ?: 'Error'}">Not found</h1>
+                <p class="text-muted" th:text="${message != null and !#strings.isEmpty(message) and message != 'No message available'} ? ${message} : 'Something went wrong.'">Message</p>
+                <p class="small text-muted" th:if="${path}">Page: <code th:text="${path}">/x</code></p>
+                <div class="d-flex justify-content-center gap-2 mt-3">
+                    <a class="btn btn-primary" th:href="@{/}">Home</a>
+                    <a class="btn btn-outline-secondary" href="javascript:history.back()">Go back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

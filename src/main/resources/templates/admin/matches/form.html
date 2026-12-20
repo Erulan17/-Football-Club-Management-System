@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head(${form.id == null} ? 'New match' : 'Edit match')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar(${form.id == null} ? 'New match' : 'Edit match')}"></header>
+    <main class="admin-content">
+        <a th:href="@{/admin/matches}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to matches</a>
+        <div class="mt-3" th:insert="~{admin/layout :: flash}"></div>
+
+        <form class="panel" method="post" novalidate th:object="${form}"
+              th:action="${form.id == null} ? @{/admin/matches} : @{/admin/matches/{id}(id=${form.id})}">
+            <div class="panel-header"><h2>Match details</h2></div>
+            <div class="panel-body">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="homeTeamId">Home team *</label>
+                        <select id="homeTeamId" th:field="*{homeTeamId}" class="form-select" th:errorclass="is-invalid">
+                            <option value="">Choose...</option>
+                            <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{homeTeamId}">e</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="awayTeamId">Away team *</label>
+                        <select id="awayTeamId" th:field="*{awayTeamId}" class="form-select" th:errorclass="is-invalid">
+                            <option value="">Choose...</option>
+                            <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{awayTeamId}">e</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="matchDate">Date and time *</label>
+                        <input id="matchDate" type="datetime-local" th:field="*{matchDate}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{matchDate}">e</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="competition">Competition *</label>
+                        <input id="competition" th:field="*{competition}" list="competitions" class="form-control" th:errorclass="is-invalid">
+                        <datalist id="competitions">
+                            <option value="Champions League"><option value="Premier League"><option value="La Liga">
+                            <option value="Bundesliga"><option value="Ligue 1"><option value="Friendly">
+                        </datalist>
+                        <div class="invalid-feedback" th:errors="*{competition}">e</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="stadiumId">Stadium</label>
+                        <select id="stadiumId" th:field="*{stadiumId}" class="form-select">
+                            <option value="">Home team's stadium</option>
+                            <option th:each="s : ${stadiums}" th:value="${s.id}" th:text="${s.name}">Stadium</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="matchStatus">Status *</label>
+                        <select id="matchStatus" th:field="*{status}" class="form-select" th:errorclass="is-invalid">
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}">S</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{status}">e</div>
+                    </div>
+                    <div class="col-md-8" id="scoreFields">
+                        <label class="form-label">Score (home : away)</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <input type="number" min="0" max="50" th:field="*{homeGoals}" class="form-control" style="max-width: 100px" th:errorclass="is-invalid" aria-label="Home goals">
+                            <span>:</span>
+                            <input type="number" min="0" max="50" th:field="*{awayGoals}" class="form-control" style="max-width: 100px" th:errorclass="is-invalid" aria-label="Away goals">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('homeGoals') or #fields.hasErrors('awayGoals')}">Goals must be between 0 and 50.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-body border-top border-secondary-subtle d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-light" th:href="@{/admin/matches}">Cancel</a>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save match</button>
+            </div>
+        </form>
+
+        <!-- Line-up management (N:M Match <-> Player), only for an existing match -->
+        <div class="panel mt-4" id="lineup" th:if="${match != null}">
+            <div class="panel-header">
+                <h2><i class="bi bi-list-ol me-2"></i>Line-up</h2>
+                <span class="small text-muted">Players of both teams who took part in this match</span>
+            </div>
+            <div class="panel-body">
+                <form class="row g-2 align-items-end mb-4" th:action="@{/admin/matches/{id}/lineup(id=${match.id})}" method="post" th:object="${lineupForm}">
+                    <div class="col-md-5">
+                        <label class="form-label" for="lineupPlayer">Player</label>
+                        <select id="lineupPlayer" name="playerId" class="form-select" required>
+                            <option value="">Choose a player...</option>
+                            <option th:each="p : ${candidates}" th:value="${p.id}"
+                                    th:text="${p.fullName} + ' (' + ${p.team.name} + ', ' + ${p.position.displayName} + ')'">Player</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label" for="minutesPlayed">Minutes</label>
+                        <input id="minutesPlayed" type="number" name="minutesPlayed" min="0" max="130" value="90" class="form-control" required>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="starter" name="starter" value="true" checked>
+                            <input type="hidden" name="_starter" value="on"><!-- Spring marker: unchecked box = false -->
+                            <label class="form-check-label" for="starter">Starter</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Add to line-up</button></div>
+                </form>
+
+                <div class="row g-4">
+                    <div class="col-md-6" th:each="entry : ${lineupSides}" th:with="side=${entry.value}">
+                        <h3 class="h6 text-white" th:text="${entry.key}">Team</h3>
+                        <p th:if="${#lists.isEmpty(side)}" class="text-muted small">No players yet.</p>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between align-items-center" th:each="mp : ${side}">
+                                <span><span class="jersey me-2" th:text="${mp.player.jerseyNumber}">9</span><span th:text="${mp.player.fullName}">Name</span>
+                                    <small class="text-muted ms-1" th:text="${mp.minutesPlayed} + ' min' + (${mp.starter} ? '' : ' · sub')">90 min</small></span>
+                                <form th:action="@{/admin/matches/{id}/lineup/{entry}/delete(id=${match.id},entry=${mp.id})}" method="post" class="m-0">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

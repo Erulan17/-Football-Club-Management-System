@@ -1,0 +1,16 @@
+# Build output
+target/
+# H2 database files (created at runtime, not source code)
+data/
+*.mv.db
+*.trace.db
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+# OS
+.DS_Store
+Thumbs.db

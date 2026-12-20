@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Dashboard')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Dashboard')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+
+        <!-- KPIs -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-2"><a th:href="@{/admin/players}" class="text-decoration-none"><div class="kpi">
+                <span class="icon mb-2"><i class="bi bi-person-lines-fill"></i></span>
+                <div class="value" th:text="${stats.totalPlayers}">26</div><div class="label">Players</div></div></a></div>
+            <div class="col-6 col-xl-2"><a th:href="@{/admin/teams}" class="text-decoration-none"><div class="kpi">
+                <span class="icon mb-2"><i class="bi bi-shield-fill"></i></span>
+                <div class="value" th:text="${stats.totalTeams}">6</div><div class="label">Teams</div></div></a></div>
+            <div class="col-6 col-xl-2"><a th:href="@{/admin/matches}" class="text-decoration-none"><div class="kpi">
+                <span class="icon mb-2"><i class="bi bi-calendar-event"></i></span>
+                <div class="value" th:text="${stats.totalMatches}">13</div>
+                <div class="label"><span th:text="${stats.upcomingMatches}">5</span> upcoming</div></div></a></div>
+            <div class="col-6 col-xl-2"><a th:href="@{/admin/registrations(status='PENDING')}" class="text-decoration-none"><div class="kpi warn">
+                <span class="icon mb-2"><i class="bi bi-inbox"></i></span>
+                <div class="value" th:text="${stats.pendingRegistrations}">3</div><div class="label">Pending requests</div></div></a></div>
+            <div class="col-6 col-xl-2"><a th:href="@{/admin/transfers}" class="text-decoration-none"><div class="kpi">
+                <span class="icon mb-2"><i class="bi bi-arrow-left-right"></i></span>
+                <div class="value" th:text="${stats.totalTransfers}">6</div>
+                <div class="label"><span th:text="${#numbers.formatDecimal(stats.totalTransferFees, 1, 0)}">255</span> M€ in fees</div></div></a></div>
+            <div class="col-6 col-xl-2"><div class="kpi">
+                <span class="icon mb-2"><i class="bi bi-cash-stack"></i></span>
+                <div class="value" th:text="${#numbers.formatDecimal(stats.totalMarketValue, 1, 'COMMA', 0, 'POINT')}">2,000</div>
+                <div class="label">Market value, M€</div></div></div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Recent activity -->
+            <div class="col-xl-5">
+                <div class="panel h-100">
+                    <div class="panel-header"><h2><i class="bi bi-activity me-2"></i>Recent activity</h2></div>
+                    <div class="panel-body py-1">
+                        <p th:if="${#lists.isEmpty(activities)}" class="empty-state">No activity yet.</p>
+                        <div class="activity-item" th:each="a : ${activities}">
+                            <span class="activity-icon"><i class="bi" th:classappend="${a.icon}"></i></span>
+                            <div class="min-w-0">
+                                <a class="fw-semibold d-block text-truncate text-decoration-none" th:href="@{${a.link}}" th:text="${a.title}">Title</a>
+                                <div class="small text-muted" th:text="${a.details}">details</div>
+                                <div class="small text-muted" th:text="${#temporals.format(a.time, 'dd MMM yyyy, HH:mm')}">time</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rankings: polymorphism + interfaces in action -->
+            <div class="col-xl-7">
+                <div class="panel mb-4">
+                    <div class="panel-header">
+                        <h2><i class="bi bi-graph-up-arrow me-2"></i>Top performers</h2>
+                        <span class="small text-muted">calculatePerformanceScore() &mdash; a different formula for each position</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>Player</th><th>Team</th><th>Position</th><th class="text-end">Score</th></tr></thead>
+                            <tbody>
+                            <tr th:each="p : ${topPerformers}">
+                                <td><a th:href="@{/admin/players/{id}/edit(id=${p.id})}" th:text="${p.name}">Name</a></td>
+                                <td th:text="${p.teamName}">Team</td>
+                                <td th:text="${p.position}">Forward</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(p.value, 1, 0)}">150</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="panel h-100">
+                            <div class="panel-header"><h2><i class="bi bi-fire me-2"></i>Top scorers <small class="text-muted">(Scorer)</small></h2></div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between" th:each="p : ${topScorers}">
+                                    <span th:text="${p.name}">Name</span><strong th:text="${#numbers.formatDecimal(p.value, 1, 0)} + ' goals'">30</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="panel h-100">
+                            <div class="panel-header"><h2><i class="bi bi-shield-check me-2"></i>Best defenders <small class="text-muted">(Defending)</small></h2></div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between" th:each="p : ${bestDefenders}">
+                                    <span><span th:text="${p.name}">Name</span> <small class="text-muted" th:text="${p.position}">DEF</small></span>
+                                    <strong th:text="${#numbers.formatDecimal(p.value, 1, 0)}">200</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Squad structure -->
+            <div class="col-lg-5">
+                <div class="panel h-100">
+                    <div class="panel-header"><h2><i class="bi bi-pie-chart me-2"></i>Squad structure</h2></div>
+                    <div class="panel-body">
+                        <div class="mb-3" th:each="entry : ${countByPosition}">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span th:text="${entry.key}">Forward</span>
+                                <span><strong th:text="${entry.value}">10</strong> players &middot; avg. age
+                                    <strong th:text="${#numbers.formatDecimal(averageAge[entry.key], 1, 1)}">27</strong></span>
+                            </div>
+                            <div class="bar"><span th:style="'width:' + ${stats.totalPlayers > 0 ? entry.value * 100 / stats.totalPlayers : 0} + '%'"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming matches -->
+            <div class="col-lg-7">
+                <div class="panel h-100">
+                    <div class="panel-header">
+                        <h2><i class="bi bi-calendar-event me-2"></i>Upcoming matches</h2>
+                        <a class="btn btn-sm btn-primary" th:href="@{/admin/matches/new}"><i class="bi bi-plus-lg"></i> New match</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(upcomingMatches)}"><td class="text-muted">No upcoming matches.</td></tr>
+                            <tr th:each="m : ${upcomingMatches}">
+                                <td class="small text-muted text-nowrap" th:text="${#temporals.format(m.matchDate, 'dd MMM HH:mm')}">date</td>
+                                <td><span th:text="${m.homeTeam.name}">Home</span> <span class="text-muted">vs</span> <span th:text="${m.awayTeam.name}">Away</span></td>
+                                <td><span class="badge" th:classappend="${m.status.badgeClass}" th:text="${m.status.displayName}">S</span></td>
+                                <td class="text-end"><a class="btn btn-sm btn-outline-light" th:href="@{/admin/matches/{id}/edit(id=${m.id})}">Manage</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

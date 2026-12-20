@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teams')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<header class="page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <h1 class="h2"><i class="bi bi-shield-fill me-2"></i>Teams</h1>
+            <p>All clubs in the system with their coach, stadium and squad size.</p>
+        </div>
+        <form th:action="@{/teams}" method="get" class="d-flex gap-2">
+            <input name="q" class="form-control" th:value="${q}" placeholder="Search team or country" aria-label="Search teams">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+</header>
+
+<main class="container py-4">
+    <div th:if="${#lists.isEmpty(teams)}" class="fc-card empty-state"><i class="bi bi-shield-x"></i>No teams found.</div>
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-xl-4" th:each="team : ${teams}">
+            <div class="fc-card hoverable p-4 h-100 d-flex flex-column">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span th:replace="~{fragments/layout :: teamLogo(${team}, '')}"></span>
+                    <div>
+                        <h2 class="h5 fw-bold mb-0" th:text="${team.name}">Real Madrid</h2>
+                        <div class="small text-muted"><i class="bi bi-geo-alt"></i> <span th:text="${team.country}">Spain</span>
+                            <span th:if="${team.foundedYear}" th:text="' · est. ' + ${team.foundedYear}"></span></div>
+                    </div>
+                </div>
+                <ul class="list-unstyled small mb-3">
+                    <li class="mb-1"><i class="bi bi-person-badge text-accent me-2"></i>Coach:
+                        <strong th:text="${team.coach != null ? team.coach.fullName : 'Not assigned'}">Coach</strong></li>
+                    <li class="mb-1"><i class="bi bi-building text-accent me-2"></i>Stadium:
+                        <strong th:text="${team.stadium != null ? team.stadium.name : 'Not assigned'}">Stadium</strong></li>
+                    <li><i class="bi bi-people text-accent me-2"></i>Players:
+                        <strong th:text="${team.squadSize}">4</strong></li>
+                </ul>
+                <a class="btn btn-outline-primary mt-auto" th:href="@{/teams/{id}(id=${team.id})}">View team <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title h4 mb-3"><i class="bi bi-bar-chart-fill me-2"></i>League table <small class="text-muted fs-6">(calculated from finished matches)</small></h2>
+    <div class="fc-card p-2 table-responsive">
+        <table class="table table-fc mb-0">
+            <thead>
+            <tr><th>#</th><th>Team</th><th class="text-center">P</th><th class="text-center">W</th><th class="text-center">D</th>
+                <th class="text-center">L</th><th class="text-center">GF</th><th class="text-center">GA</th><th class="text-center">GD</th><th class="text-center">Pts</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="row, it : ${standings}">
+                <td th:text="${it.count}">1</td>
+                <td><a class="fw-semibold text-decoration-none" th:href="@{/teams/{id}(id=${row.teamId})}" th:text="${row.teamName}">Team</a></td>
+                <td class="text-center" th:text="${row.played}">0</td>
+                <td class="text-center" th:text="${row.won}">0</td>
+                <td class="text-center" th:text="${row.drawn}">0</td>
+                <td class="text-center" th:text="${row.lost}">0</td>
+                <td class="text-center" th:text="${row.goalsFor}">0</td>
+                <td class="text-center" th:text="${row.goalsAgainst}">0</td>
+                <td class="text-center" th:text="${row.goalDifference}">0</td>
+                <td class="text-center fw-bold" th:text="${row.points}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

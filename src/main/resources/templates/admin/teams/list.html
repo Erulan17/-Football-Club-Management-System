@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Teams')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Teams')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${teams.size()}">6</span> teams</h2>
+                <div class="d-flex gap-2">
+                    <form th:action="@{/admin/teams}" method="get" class="d-flex gap-2">
+                        <input name="q" class="form-control form-control-sm" th:value="${q}" placeholder="Search name or country" aria-label="Search">
+                        <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-search"></i></button>
+                    </form>
+                    <a class="btn btn-primary btn-sm text-nowrap" th:href="@{/admin/teams/new}"><i class="bi bi-plus-lg me-1"></i>New team</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Team</th><th>Country</th><th>Coach</th><th>Stadium</th><th>Players</th><th>Budget (M€)</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(teams)}"><td colspan="7" class="empty-state">No teams found.</td></tr>
+                    <tr th:each="t : ${teams}">
+                        <td><div class="d-flex align-items-center gap-2">
+                            <span th:replace="~{fragments/layout :: teamLogo(${t}, 'sm')}"></span>
+                            <a class="fw-semibold text-decoration-none" th:href="@{/admin/teams/{id}(id=${t.id})}" th:text="${t.name}">Team</a></div></td>
+                        <td th:text="${t.country}">Spain</td>
+                        <td th:text="${t.coach != null ? t.coach.fullName : '—'}">Coach</td>
+                        <td th:text="${t.stadium != null ? t.stadium.name : '—'}">Stadium</td>
+                        <td th:text="${t.squadSize}">4</td>
+                        <td class="value-tag" th:text="${#numbers.formatDecimal(t.budget, 1, 'COMMA', 2, 'POINT')}">250.00</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/teams/{id}(id=${t.id})}" title="Squad"><i class="bi bi-people"></i> Squad</a>
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/teams/{id}/edit(id=${t.id})}" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form th:action="@{/admin/teams/{id}/delete(id=${t.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Delete ' + ${t.name} + '? Its players become free agents.'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>

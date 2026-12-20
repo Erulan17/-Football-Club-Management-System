@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Coaches')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/layout :: sidebar}"></aside>
+<div class="admin-main">
+    <header th:replace="~{admin/layout :: topbar('Coaches')}"></header>
+    <main class="admin-content">
+        <div th:replace="~{admin/layout :: flash}"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2><span th:text="${coaches.size()}">7</span> coaches</h2>
+                <div class="d-flex gap-2">
+                    <form th:action="@{/admin/coaches}" method="get" class="d-flex gap-2">
+                        <input name="q" class="form-control form-control-sm" th:value="${q}" placeholder="Search by name" aria-label="Search">
+                        <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-search"></i></button>
+                    </form>
+                    <a class="btn btn-primary btn-sm text-nowrap" th:href="@{/admin/coaches/new}"><i class="bi bi-plus-lg me-1"></i>Add coach</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Coach</th><th>Nationality</th><th>Experience</th><th>Formation</th><th>Team</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(coaches)}"><td colspan="6" class="empty-state">No coaches found.</td></tr>
+                    <tr th:each="c : ${coaches}">
+                        <td class="fw-semibold" th:text="${c.fullName}">Name</td>
+                        <td th:text="${c.nationality}">Spain</td>
+                        <td th:text="${c.experienceYears} + ' years'">10 years</td>
+                        <td th:text="${c.preferredFormation ?: '—'}">4-3-3</td>
+                        <td>
+                            <a th:if="${c.team != null}" th:href="@{/admin/teams/{id}(id=${c.team.id})}" th:text="${c.team.name}">Team</a>
+                            <span th:if="${c.team == null}" class="badge text-bg-secondary">Unassigned</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-light" th:href="@{/admin/coaches/{id}/edit(id=${c.id})}" title="Edit / assign"><i class="bi bi-pencil"></i></a>
+                            <form th:if="${c.team != null}" th:action="@{/admin/coaches/{id}/unassign(id=${c.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Remove ' + ${c.fullName} + ' from ' + ${c.team.name} + '?'">
+                                <button class="btn btn-sm btn-outline-warning" type="submit" title="Remove from team"><i class="bi bi-person-dash"></i></button>
+                            </form>
+                            <form th:action="@{/admin/coaches/{id}/delete(id=${c.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Delete coach ' + ${c.fullName} + '?'">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{admin/layout :: scripts}"></th:block>
+</body>
+</html>
